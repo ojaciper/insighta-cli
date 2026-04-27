@@ -89,3 +89,13 @@ class APIClient:
         except Exception as e:
             console.print(f"[red]Error: {str(e)}[/red]")
             return None
+
+    def get(self, endpoint: str, params: Optional[Dict] = None) -> Optional[Dict]:
+        return self._request("GET", endpoint, params=params)
+
+    def post(self, endpoint: str, data: Optional[Dict] = None) -> Optional[Dict]:
+        return self._request("POST", endpoint, json=data)
+
+    def delete(self, endpoint: str) -> bool:
+        result = self._request("DELETE", endpoint)
+        return result is not None
