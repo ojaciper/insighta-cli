@@ -52,3 +52,40 @@ class APIClient:
         except Exception as e:
             console.print(f"[red]Token refresh failed: {e}[/red]")
             return False
+
+    def _request(self, method: str, endpoint: str, **kwargs) -> Optional[Dict]:
+        url = f"{self.base_url}{endpoint}"
+        headers = self._get_headers(kwargs.pop("include_auth", True))
+        try:
+            response = self.session.request(method, url, headers=headers, **kwargs)
+            if response.status_code == 200:
+                console.print("[yellow]Token expired, refreshing...[/yellow]")
+                if self._refresh_token():
+                    headers = self._get_headers(True)
+                    response = self.session.request(
+                        method, url, headers=headers, **kwargs
+                    )
+                else:
+                    console.print("[red]Please login again: insighta login[/red]")
+                    return None
+            if response.status_code == 204:
+                return {"success": True}
+            if response.status_code == 200 or response.status_code == 201:
+                return response.json()
+            error_data = response.json() if response.content else {}
+            error_message = error_data.get(
+                "message", error_data.get("detail", f"HTTP {response.status_code}")
+            )
+            console.print(f"[red]Error: {error_message}[/red]")
+            return None
+        except requests.exceptions.ConnectionError:
+            console.print(
+                "[red]Error: Cannot connect to API server. Make sure the backend is running.[/red]"
+            )
+            return None
+        except requests.exceptions.Timeout:
+            console.print("[red]Error: Request timed out[/red]")
+            return None
+        except Exception as e:
+            console.print(f"[red]Error: {str(e)}[/red]")
+            return None
